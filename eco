@@ -1,0 +1,130 @@
+import telebot
+from telebot import types
+import random
+TOKEN = "8686195582:AAGfmcC0oYvkMBbvZCYvWoI5fZ7UxG3hhzo"
+bot = telebot.TeleBot("8686195582:AAGfmcC0oYvkMBbvZCYvWoI5fZ7UxG3hhzo")
+# храним баллы пользователей
+user_score = {}
+
+# --- МЕНЮ ---
+def main_menu():
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.add("🌍 Почему важно", "♻️ Как помочь")
+    markup.add("🧠 Эко-тест", "💡 Факт дня")
+    markup.add("📊 Мой результат")
+    return markup
+
+# --- СТАРТ ---
+@bot.message_handler(commands=['start'])
+def start(message):
+    user_score[message.chat.id] = 0
+
+    # отправка одной картинки
+    with open('img/dog.jpg', 'rb') as photo:
+        bot.send_photo(message.chat.id, photo,
+                       caption="🐶 Даже он хочет чистую планету 🌍")
+
+    bot.send_message(message.chat.id,
+                     "🌿 Привет! Я эко-бот\nВыбирай 👇",
+                     reply_markup=main_menu())
+
+# --- ОБРАБОТКА КНОПОК ---
+@bot.message_handler(content_types=['text'])
+def handle(message):
+    text = message.text
+
+    if text == "🌍 Почему важно":
+        bot.send_message(message.chat.id,
+                         "🌍 Природа даёт нам воздух, воду и еду.\n"
+                         "Без неё не будет жизни.")
+
+    elif text == "♻️ Как помочь":
+        bot.send_message(message.chat.id,
+                         "♻️ Что можно делать:\n"
+                         "• не мусорить\n"
+                         "• сортировать отходы\n"
+                         "• меньше пластика\n"
+                         "• экономить воду и свет")
+
+    elif text == "💡 Факт дня":
+        facts = [
+            "Пластик разлагается до 500 лет 😳",
+            "Стекло можно перерабатывать бесконечно",
+            "Каждый год погибают животные из-за мусора"
+        ]
+        bot.send_message(message.chat.id, random.choice(facts))
+
+    elif text == "🧠 Эко-тест":
+        user_score[message.chat.id] = 0
+        ask_q1(message)
+
+    elif text == "📊 Мой результат":
+        score = user_score.get(message.chat.id, 0)
+
+        if score >= 3:
+            result = "🌟 Ты эко-герой!"
+        elif score == 2:
+            result = "👍 Неплохо"
+        else:
+            result = "😢 Пора начать"
+
+        bot.send_message(message.chat.id,
+                         f"Твой результат: {score}\n{result}")
+
+# --- ТЕСТ ---
+def ask_q1(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.add("Да", "Нет")
+
+    msg = bot.send_message(message.chat.id,
+                           "Ты сортируешь мусор?",
+                           reply_markup=markup)
+    bot.register_next_step_handler(msg, q1)
+
+def q1(message):
+    if message.text == "Да":
+        user_score[message.chat.id] += 1
+    ask_q2(message)
+
+def ask_q2(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.add("Да", "Нет")
+
+    msg = bot.send_message(message.chat.id,
+                           "Ты используешь многоразовые сумки?",
+                           reply_markup=markup)
+    bot.register_next_step_handler(msg, q2)
+
+def q2(message):
+    if message.text == "Да":
+        user_score[message.chat.id] += 1
+    ask_q3(message)
+
+def ask_q3(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.add("Да", "Нет")
+
+    msg = bot.send_message(message.chat.id,
+                           "Ты экономишь воду?",
+                           reply_markup=markup)
+    bot.register_next_step_handler(msg, q3)
+
+def q3(message):
+    if message.text == "Да":
+        user_score[message.chat.id] += 1
+
+    score = user_score[message.chat.id]
+
+    if score >= 3:
+        result = "🌟 Ты эко-герой!"
+    elif score == 2:
+        result = "👍 Хороший уровень!"
+    else:
+        result = "😢 Начни с малого"
+
+    bot.send_message(message.chat.id,
+                     f"Тест завершён!\n{score}/3\n{result}",
+                     reply_markup=main_menu())
+
+# --- ЗАПУСК ---
+bot.polling()
